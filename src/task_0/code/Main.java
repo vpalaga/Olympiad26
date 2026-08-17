@@ -12,7 +12,7 @@ public class Main {
             System.out.println("ERROR: too many arguments passed: [" + Arrays.toString(args) + "]");
         }
 
-        String input = args[0];
+        String[] input = args[0].split(",");
 
         // --- do your task-specific processing here ---
         String result = process(input);
@@ -21,11 +21,10 @@ public class Main {
         System.out.println(result);
     }
 
-    private static String process(String input) {
+    private static String process(String[] input) {
         // example: just reverse the string
 
-        String[] val = input.split(",");
-        String[] nums = val[1].split(" ");
+        String[] nums = input[1].split(" ");
         int a = Integer.parseInt(nums[0]);
         int b = Integer.parseInt(nums[1]);
 
