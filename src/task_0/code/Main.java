@@ -1,11 +1,15 @@
 package task_0.code;
 
+import java.util.Arrays;
+
 // src/task_N/code/Main.java
 public class Main {
     static void main(String[] args) {
         if (args.length == 0) {
             System.out.println("ERROR: no input provided");
             return;
+        } else if (args.length > 1) {
+            System.out.println("ERROR: too many arguments passed: [" + Arrays.toString(args) + "]");
         }
 
         String input = args[0];
@@ -20,7 +24,7 @@ public class Main {
     private static String process(String input) {
         // example: just reverse the string
 
-        String[] val = input.split(":");
+        String[] val = input.split(",");
         String[] nums = val[1].split(" ");
         int a = Integer.parseInt(nums[0]);
         int b = Integer.parseInt(nums[1]);

@@ -1,9 +1,11 @@
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 
-private static final long TIMEOUT_SECONDS = 60;
+// give it 3 minutes of process time
+private static final long TIMEOUT_SECONDS = 60 * 3;
 
 void main(String[] args) {
+    System.out.println("Erlend is the goat!!!!");
     int taskIndex = -1;
 
     try {
@@ -17,7 +19,7 @@ void main(String[] args) {
         System.exit(0);
     }
 
-    IO.println("Runner task: " + taskIndex);
+    IO.println("Runneing task: " + taskIndex);
 
     String packageName = "task_" + taskIndex;
     String qualifiedMain = packageName + ".code.Main"; // e.g. task_2.Main
@@ -28,26 +30,24 @@ void main(String[] args) {
     Path inputPath = taskPath.resolve(Path.of("input", "input.txt"));
     Path outputPath = taskPath.resolve(Path.of("output", "output.txt"));
 
-    String[] taskInput = readInputFile(inputPath);
-
     // 1. Compile this task's Main.java once
-    System.out.println("compiling...");
+    System.out.println("\ncompiling...");
     long start = System.currentTimeMillis();
 
     Path outDir = compile(codePath, taskPath, qualifiedMain);
 
     long finish = System.currentTimeMillis();
-    long timeElapsed = finish - start;
-    System.out.println("compiled in {" + timeElapsed + "ms}");
+    System.out.println("compiled in {" + (finish - start) + "ms} \n");
+
+    // read task input
+    String[] taskInput = readInputFile(inputPath);
 
     // 2. Run Main in parallel, once per input item
     start = System.currentTimeMillis();
-
     String[] results = runParallel(outDir, qualifiedMain, taskInput);
 
     finish = System.currentTimeMillis();
-    timeElapsed = finish - start;
-    System.out.println("finished in {" + timeElapsed + "ms}");
+    System.out.println("finished in {" + (finish - start) + "ms} \n");
 
     // 3. Write results
     try {
@@ -149,6 +149,8 @@ private static String runOne(Path outDir, String qualifiedMain, String inputItem
     return stdout;
 }
 
+// ----- read Input into a String Array -----
+
 private static String[] readInputFile(Path path) {
     File myObj = new File(path.toAbsolutePath().toString());
 
@@ -157,7 +159,7 @@ private static String[] readInputFile(Path path) {
     // try-with-resources: Scanner will be closed automatically
     try (Scanner myReader = new Scanner(myObj)) {
         while (myReader.hasNextLine()) {
-            String data = myReader.nextLine();
+            String data = myReader.nextLine().strip();
             dataArray.add(data);
         }
     } catch (FileNotFoundException e) {
@@ -175,7 +177,7 @@ private static String[] readInputFile(Path path) {
     for (int i = 0; i < jobs; i++) {
         int start = i * linesPerJob;
         int end = Math.min(start + linesPerJob, dataArray.size());
-        jobInputs[i] = String.join(":", dataArray.subList(start, end)); // \n
+        jobInputs[i] = String.join(",", dataArray.subList(start, end)); // \n
     }
 
     return jobInputs;
