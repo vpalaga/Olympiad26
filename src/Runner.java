@@ -1,13 +1,17 @@
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 
-private static final long TIMEOUT_SECONDS = 30;
+private static final long TIMEOUT_SECONDS = 60;
 
 void main(String[] args) {
     int taskIndex = -1;
 
     try {
         taskIndex = Integer.parseInt(args[0]);
+        // validate input
+        if (taskIndex < 0) {
+            throw new RuntimeException("invalid task index provided: " + taskIndex);
+        }
     } catch (Exception e) {
         IO.println("Invalid task argument");
         System.exit(0);
@@ -27,10 +31,23 @@ void main(String[] args) {
     String[] taskInput = readInputFile(inputPath);
 
     // 1. Compile this task's Main.java once
+    System.out.println("compiling...");
+    long start = System.currentTimeMillis();
+
     Path outDir = compile(codePath, taskPath, qualifiedMain);
 
+    long finish = System.currentTimeMillis();
+    long timeElapsed = finish - start;
+    System.out.println("compiled in {" + timeElapsed + "ms}");
+
     // 2. Run Main in parallel, once per input item
+    start = System.currentTimeMillis();
+
     String[] results = runParallel(outDir, qualifiedMain, taskInput);
+
+    finish = System.currentTimeMillis();
+    timeElapsed = finish - start;
+    System.out.println("finished in {" + timeElapsed + "ms}");
 
     // 3. Write results
     try {
@@ -80,7 +97,11 @@ private static Path compile(Path codePath, Path taskPath, String qualifiedMain) 
 // ---------- Parallel execution ----------
 
 private static String[] runParallel(Path outDir, String qualifiedMain, String[] taskInput) {
-    int threads = Math.min(taskInput.length, Runtime.getRuntime().availableProcessors());
+    int availableProcessors = Runtime.getRuntime().availableProcessors();
+    int threads = Math.min(taskInput.length, availableProcessors);
+
+    System.out.println("running on " + threads + " threads (out of " + availableProcessors + ")");
+
     ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads));
 
     List<Future<String>> futures = new ArrayList<>(taskInput.length);
