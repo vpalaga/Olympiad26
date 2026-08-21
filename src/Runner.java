@@ -7,7 +7,6 @@ private static String runOne(String inputItem){
 void main(String[] args) {
     long programStart = System.currentTimeMillis();
 
-    System.out.println("Erlend is the goat!!!!");
     int taskIndex = -1;
     boolean readTestInput = false;
 
@@ -179,7 +178,7 @@ private static ArrayList<String> readLinesOfFile(Path path){
 public static final String RESET = "\u001B[0m";
 public static final String RED = "\u001B[31m";
 public static final String BOLD_GREEN = "\u001B[1;32m";
-public static final String YELLOW = "\u001B[33m";
-public static final String BLUE = "\u001B[34m";
-public static final String PURPLE = "\u001B[35m";
+//public static final String YELLOW = "\u001B[33m";
+//public static final String BLUE = "\u001B[34m";
+//public static final String PURPLE = "\u001B[35m";
 public static final String CYAN = "\u001B[36m";

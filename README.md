@@ -3,11 +3,11 @@
 My language of choice is Java (openjdk-26) for its speed and parallel scaling.
 
 
-The `Runner` will compile and run the selected task package with each input String from `input/input.txt` in **parallel** 
-and will wait for the task results,
+The `Runner` will run the selected task package with each input String from `input/input.txt` in **parallel** 
+and gathers the task results,
 that will be written to the `out/output.txt` folder.
 
->`Runner` expects the task number as an argument (can be set in *edit configuration [IntelliJ IDEA]*)
+>`Runner` expects args: TaskNumber, (-t)
 ``` text
 src/
  ├── Runner.java
@@ -16,52 +16,54 @@ src/
       │    └── input.txt
       ├── out/
       │    └── output.txt
+      ├── test/
+      │    ├── test_in.txt
+      │    └── test_out.txt
       └── code/
-           ├── Main.java
-           └── out.task_0.code/
-                └── Main.class
+           └── Main.java
+
 ```
 
-### Main parallel function in `task_N/code`
-
-The main class / function that gets compiled and run should follow these inputs and outputs. 
-
-> Make also sure to not use the `System.out.println()` except the main function output stream
+### Main parallel function example in `task_0/code`
 
 ```java
 package task_0.code;
 
-import java.util.Arrays;
-
 // src/task_N/code/Main.java
 public class Main {
-    static void main(String[] args) {
-        // args validation
-        if (args.length == 0) {
-            System.out.println("ERROR: no input provided");
-            return;
-        } else if (args.length > 1) {
-            System.out.println("ERROR: too many arguments passed: [" + Arrays.toString(args) + "]");
-        }
-        
-        // string input (new lines split by ",")
-        String[] input = args[0].split(",");
 
-        // --- do your task-specific processing here ---
-        String result = process(input);
+    public static final int LINES_P_JOB = 2;
 
-        // this line is what Runner captures as the result for this item
-        System.out.println(result);
+    public static String solve(String arg) {
+
+        String[] input = arg.split(",");
+
+        return process(input);
     }
 
     private static String process(String[] input) {
-        // example: just add two numbers
+        // example: just reverse the string
+        long sum = 0;
 
         String[] nums = input[1].split(" ");
-        int a = Integer.parseInt(nums[0]);
-        int b = Integer.parseInt(nums[1]);
+        for (String num : nums) {
+            sum += Integer.parseInt(num);
+        }
 
-        return String.valueOf(a+b);
+        return String.valueOf(sum);
     }
 }
 ```
+
+### Parallel running
+```java
+ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads));
+
+List<Future<String>> futures = new ArrayList<>(taskInput.length);
+
+for (String item: taskInput) {
+    futures.add(pool.submit(() -> runOne(item)));
+}
+```
+
+on t0 avg time abt 24ms for 100: sum {0,1000}*{0,1000}

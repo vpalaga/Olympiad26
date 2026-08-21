@@ -9,14 +9,11 @@ public class Main {
 
         String[] input = arg.split(",");
 
-        // --- do your task-specific processing here ---
-        // this line is what Runner captures as the result for this item
         return process(input);
     }
 
     private static String process(String[] input) {
         // example: just reverse the string
-        //int n = Integer.parseInt(input[0]);
         long sum = 0;
 
         String[] nums = input[1].split(" ");
