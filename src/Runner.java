@@ -95,20 +95,20 @@ private static String[] runParallel(String[] taskInput) {
     String[] results = new String[taskInput.length];
     for (int i = 0; i < futures.size(); i++) {
         try {
-            results[i] = futures.get(i).get();
+            results[i] = futures.get(i).get(120, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
             results[i] = "ERROR: " + e.getCause().getMessage();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             results[i] = "ERROR: interrupted";
+        } catch (TimeoutException e) {
+            throw new RuntimeException(e);
         }
     }
 
     pool.shutdown();
     return results;
 }
-
-
 
 // ----- read Input into a String Array -----
 
