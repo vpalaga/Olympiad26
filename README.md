@@ -1,5 +1,9 @@
 ## My work on the Informatics Olympiad 26 ## 
 
+ --- 
+
+> Made for IntelliJ26
+> 
 My language of choice is Java (openjdk-26) for its speed and parallel scaling.
 
 
@@ -8,7 +12,7 @@ and gathers the task results,
 that will be written to the `out/output.txt` folder.
 
 >`Runner` expects args: TaskNumber, (-t)
-``` text
+``` javascript
 src/
  ├── Runner.java
  └── task_0/
@@ -26,7 +30,7 @@ src/
 
 ### Main parallel function example in `task_0/code`
 
-```java
+``` java
 package task_0.code;
 
 // src/task_N/code/Main.java
@@ -56,7 +60,7 @@ public class Main {
 ```
 
 ### Parallel running
-```java
+``` java
 ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads));
 
 List<Future<String>> futures = new ArrayList<>(taskInput.length);
