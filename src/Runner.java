@@ -1,12 +1,15 @@
-import javax.tools.JavaCompiler;
-import javax.tools.ToolProvider;
+import task_0.code.Main;
 
-// give it 3 minutes of process time
-private static final long TIMEOUT_SECONDS = 60 * 3;
+private static String runOne(String inputItem){
+    return Main.solve(inputItem);
+}
 
 void main(String[] args) {
+    long programStart = System.currentTimeMillis();
+
     System.out.println("Erlend is the goat!!!!");
     int taskIndex = -1;
+    boolean readTestInput = false;
 
     try {
         taskIndex = Integer.parseInt(args[0]);
@@ -19,95 +22,75 @@ void main(String[] args) {
         System.exit(0);
     }
 
-    IO.println("Runneing task: " + taskIndex);
+    // test mode
+    try {
+        if (Objects.equals(args[1], "-t")) {
+            readTestInput = true;
+        }
+    } catch (Exception _) { }
+
+
+    IO.println("Running task: " + taskIndex);
 
     String packageName = "task_" + taskIndex;
-    String qualifiedMain = packageName + ".code.Main"; // e.g. task_2.Main
 
     Path taskPath = Path.of("src", packageName);
 
-    Path codePath = taskPath.resolve(Path.of("code", "Main.java"));
-    Path inputPath = taskPath.resolve(Path.of("input", "input.txt"));
-    Path outputPath = taskPath.resolve(Path.of("output", "output.txt"));
+    Path inputPath;
+    Path outputPath;
 
-    // 1. Compile this task's Main.java once
-    System.out.println("\ncompiling...");
-    long start = System.currentTimeMillis();
+    if (!readTestInput) {
+        inputPath = taskPath.resolve(Path.of("input", "input.txt"));
+        outputPath = taskPath.resolve(Path.of("output", "output.txt"));
+    } else {
+        inputPath = taskPath.resolve(Path.of("test", "test_in.txt"));
+        outputPath = taskPath.resolve(Path.of("test", "test_out.txt"));
 
-    Path outDir = compile(codePath, taskPath, qualifiedMain);
-
-    long finish = System.currentTimeMillis();
-    System.out.println("compiled in {" + (finish - start) + "ms} \n");
+    }
 
     // read task input
-    String[] taskInput = readInputFile(inputPath);
+    String[] taskInput = readInputFile(inputPath, readTestInput);
 
+    long start = System.currentTimeMillis();
     // 2. Run Main in parallel, once per input item
-    start = System.currentTimeMillis();
-    String[] results = runParallel(outDir, qualifiedMain, taskInput);
+    String[] results = runParallel(taskInput);
 
-    finish = System.currentTimeMillis();
-    System.out.println("finished in {" + (finish - start) + "ms} \n");
+    long finish = System.currentTimeMillis();
+    System.out.println(CYAN + "\nfinished calculating in {" + (finish - start) + "ms} \n" + RESET);
 
-    // 3. Write results
-    try {
-        Files.createDirectories(outputPath.getParent());
-        Files.write(outputPath, String.join(System.lineSeparator(), results).getBytes());
-    } catch (IOException e) {
-        throw new UncheckedIOException(e);
+    // only write to out when on real input
+    if (!readTestInput) {
+        // 3. Write results
+        try {
+            Files.createDirectories(outputPath.getParent());
+            Files.write(outputPath, String.join(System.lineSeparator(), results).getBytes());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    } else {
+        checkTestResult(results, outputPath);
     }
 
-    IO.println("Results: " + Arrays.toString(results));
-}
-
-// ---------- Compilation ----------
-
-private static Path compile(Path codePath, Path taskPath, String qualifiedMain) {
-    Path outDir = taskPath.resolve(Path.of("code", "out")).toAbsolutePath();
-
-    try {
-        Files.createDirectories(outDir);
-        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        if (compiler == null) {
-            throw new IllegalStateException("No system Java compiler found — run on a JDK, not a JRE.");
-        }
-
-        int result = compiler.run(null, null, null,
-                "-d", outDir.toString(), codePath.toString());
-
-        if (result != 0) {
-            throw new RuntimeException("Compilation failed for " + codePath);
-        }
-
-        // class file path mirrors the package: out/task_N/Main.class
-        String classRelPath = qualifiedMain.replace('.', '/') + ".class";
-        Path expectedClass = outDir.resolve(classRelPath);
-        if (!Files.exists(expectedClass)) {
-            throw new RuntimeException(
-                    "Compiled but " + classRelPath + " not found under " + outDir +
-                            " — check the package declaration in " + codePath);
-        }
-
-        return outDir;
-    } catch (IOException e) {
-        throw new UncheckedIOException(e);
-    }
+    // timer end
+    long programFinish = System.currentTimeMillis();
+    System.out.println(CYAN + "finished program in {" + (programFinish - programStart)+ "ms}" + RESET);
 }
 
 // ---------- Parallel execution ----------
 
-private static String[] runParallel(Path outDir, String qualifiedMain, String[] taskInput) {
+private static String[] runParallel(String[] taskInput) {
     int availableProcessors = Runtime.getRuntime().availableProcessors();
     int threads = Math.min(taskInput.length, availableProcessors);
 
+    // set up counter
     System.out.println("running on " + threads + " threads (out of " + availableProcessors + ")");
 
     ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads));
 
     List<Future<String>> futures = new ArrayList<>(taskInput.length);
 
-    for (String item : taskInput) {
-        futures.add(pool.submit(() -> runOne(outDir, qualifiedMain, item)));
+    for (String item: taskInput) {
+        futures.add(pool.submit(() -> runOne(item)));
     }
 
     String[] results = new String[taskInput.length];
@@ -126,32 +109,54 @@ private static String[] runParallel(Path outDir, String qualifiedMain, String[] 
     return results;
 }
 
-private static String runOne(Path outDir, String qualifiedMain, String inputItem) throws IOException, InterruptedException {
-    List<String> cmd = List.of("java", "-cp", outDir.toString(), qualifiedMain, inputItem);
 
-    Process process = new ProcessBuilder(cmd)
-            .redirectErrorStream(false)
-            .start();
-
-    boolean finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-    if (!finished) {
-        process.destroyForcibly();
-        throw new RuntimeException("Timed out after " + TIMEOUT_SECONDS + "s for input: " + inputItem);
-    }
-
-    String stdout = new String(process.getInputStream().readAllBytes()).strip();
-    String stderr = new String(process.getErrorStream().readAllBytes()).strip();
-
-    if (process.exitValue() != 0) {
-        throw new RuntimeException("Non-zero exit (" + process.exitValue() + ") for input '" + inputItem + "': " + stderr);
-    }
-
-    return stdout;
-}
 
 // ----- read Input into a String Array -----
 
-private static String[] readInputFile(Path path) {
+private static String[] readInputFile(Path path, boolean testingMode) {
+    ArrayList<String> dataArray = readLinesOfFile(path);
+
+    // only remove and look for jobs.lenght if the testing mode is not enabled
+    int jobs = testingMode ? dataArray.size() / Main.LINES_P_JOB: Integer.parseInt(dataArray.removeFirst().strip());
+    // if testingMode, use the Task's lines p job
+    int linesPerJob = testingMode ? Main.LINES_P_JOB: dataArray.size() / jobs;
+
+    IO.println("lines per job: " + linesPerJob);
+
+    String[] jobInputs = new String[jobs];
+
+    for (int i = 0; i < jobs; i++) {
+        int start = i * linesPerJob;
+        int end = Math.min(start + linesPerJob, dataArray.size());
+        jobInputs[i] = String.join(",", dataArray.subList(start, end)); // \n
+    }
+
+    return jobInputs;
+}
+
+private static void checkTestResult(String[] testResults, Path testCompareFilePath){
+    // assuming one result pro job
+    ArrayList<String> correctResultsArray = readLinesOfFile(testCompareFilePath);
+
+    ArrayList<Integer> failedTestIndex = new ArrayList<>();
+
+    System.out.println("Testing...");
+    // check one on one
+    for (int i = 0; i<testResults.length; i++){
+        if (! Objects.equals(testResults[i], correctResultsArray.get(i))){
+            System.out.println(RED + "ERR: Test " + i + "\n" +
+                    "   {" + testResults[i] + "} ≠ {" + correctResultsArray.get(i) + "}" + RESET);
+            failedTestIndex.add(i);
+        }
+    }
+    if (failedTestIndex.isEmpty()){
+        System.out.println(BOLD_GREEN + "=".repeat(20) + "\n" +
+                "ALL TESTS PASSED\n" +
+                "=".repeat(20) + RESET);
+    }
+}
+
+private static ArrayList<String> readLinesOfFile(Path path){
     File myObj = new File(path.toAbsolutePath().toString());
 
     ArrayList<String> dataArray = new ArrayList<>();
@@ -166,19 +171,15 @@ private static String[] readInputFile(Path path) {
         IO.println("An error occurred.");
         //e.printStackTrace();
     }
-
-    int jobs = Integer.parseInt(dataArray.removeFirst().strip());
-    int linesPerJob = dataArray.size() / jobs;
-
-    IO.println("lines per job: " + linesPerJob);
-
-    String[] jobInputs = new String[jobs];
-
-    for (int i = 0; i < jobs; i++) {
-        int start = i * linesPerJob;
-        int end = Math.min(start + linesPerJob, dataArray.size());
-        jobInputs[i] = String.join(",", dataArray.subList(start, end)); // \n
-    }
-
-    return jobInputs;
+    return dataArray;
 }
+
+
+// ANSI color codes
+public static final String RESET = "\u001B[0m";
+public static final String RED = "\u001B[31m";
+public static final String BOLD_GREEN = "\u001B[1;32m";
+public static final String YELLOW = "\u001B[33m";
+public static final String BLUE = "\u001B[34m";
+public static final String PURPLE = "\u001B[35m";
+public static final String CYAN = "\u001B[36m";

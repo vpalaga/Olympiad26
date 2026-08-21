@@ -8,7 +8,7 @@ and will wait for the task results,
 that will be written to the `out/output.txt` folder.
 
 >`Runner` expects the task number as an argument (can be set in *edit configuration [IntelliJ IDEA]*)
-``` bash
+``` text
 src/
  ├── Runner.java
  └── task_0/
@@ -25,7 +25,8 @@ src/
 ### Main parallel function in `task_N/code`
 
 The main class / function that gets compiled and run should follow these inputs and outputs. 
-Make also sure to not use the `System.out.println()` except the main function output stream
+
+> Make also sure to not use the `System.out.println()` except the main function output stream
 
 ```java
 package task_0.code;
